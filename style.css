@@ -4,3 +4,12 @@
 .brand div{white-space:nowrap;font-size:21px}.brand svg{flex-shrink:0}
 @media(min-width:851px) and (max-width:1150px){.brand div{font-size:17px}.brand svg{width:35px}}
 @media(max-width:390px){.cards .num{font-size:17px}.cards article{padding:10px}.cards .muted{font-size:11px}}
+body.locked aside,body.locked main,body.locked dialog,body:not(.locked) #lock{display:none}
+#lock{min-height:100dvh;display:grid;place-items:center;padding:20px;background:#103c35}
+.lock-card{width:min(380px,100%);background:white;border:1px solid var(--line);border-radius:17px;padding:28px 24px;box-shadow:0 16px 40px #061c184d}
+.lock-brand{display:flex;align-items:center;gap:12px;font:23px Georgia;color:white;background:#103c35;padding:16px 18px;border-radius:12px;margin-bottom:16px}
+.lock-brand small{color:#eac78e;margin-top:4px}
+.lock-card .primary{width:100%;margin-top:6px}
+.lock-err{color:#924419;min-height:18px;margin:4px 0 8px}
+.lock-btn{margin-top:10px;padding:6px 10px;font-size:12px;background:#ffffff14;color:#d8e6e2;border:1px solid #ffffff30}
+.lock-btn:hover{background:#28594e;color:white;border-color:#ffffff50}

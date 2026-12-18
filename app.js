@@ -173,4 +173,23 @@ function quality(){
  let issues=all.filter(d=>d.notes.length||d.rent==null),missing=all.filter(d=>!guestCount(d))
  return panel('Workbook reconciliation','<p>Both masters matched monthly dates. Figures are provisional where source values disagree.</p>'+item('Master rows including December',196)+item('Duplicate on 27 May 2026 excluded','−1')+item('Direct monthly-only stays added','+7')+item('Distinct workbook bookings',inventory.length)+item('Local additions',local.length)+'<p class="warn">The sept sheet repeats the 1 August 2026 stay. No confirmed September inventory. The 28 September 2024 overlap counts both rents but just one occupied night.</p><p>Master amounts take priority. Direct bookings carry no StayVista fee. December 2026 direct bookings use 10% for Harshul. Six February and March 2026 OB records have conflicting commission cells. Check the original rows before settling accounts.</p>')+panel('Review records · '+issues.length,'<p>Open a booking to see its source rows and notes.</p>'+table(issues))+panel('Unclear or missing group counts · '+missing.length,table(missing))
 }
-prepare();render()
+const authKey='bella-dream-auth',passCode='12345'
+function openApp(){document.body.classList.remove('locked');prepare();render()}
+function lockApp(){
+ sessionStorage.removeItem(authKey)
+ if(modal.open)modal.close()
+ view.innerHTML=''
+ document.body.classList.add('locked')
+ $('#lock-err').textContent=''
+ $('#pass').value=''
+ $('#pass').focus()
+}
+$('#pass').oninput=()=>$('#lock-err').textContent=''
+$('#unlock').onsubmit=e=>{
+ e.preventDefault()
+ let p=$('#pass')
+ if(p.value===passCode){sessionStorage.setItem(authKey,'1');$('#lock-err').textContent='';p.value='';openApp()}
+ else{$('#lock-err').textContent='Incorrect password. Try again.';p.select();p.focus()}
+}
+if(sessionStorage.getItem(authKey)==='1')openApp()
+else $('#pass').focus()
