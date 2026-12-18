@@ -1,7 +1,53 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bella Dream • Villa dashboard</title><link rel="stylesheet" href="style.css">
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bella Dream • Villa dashboard</title>
+<link rel="stylesheet" href="style.css">
+
 <body class="locked">
-<div id="lock"><form id="unlock" class="lock-card"><div class="lock-brand"><svg width="47" height="47" viewBox="0 0 48 48" stroke="#edcc91" fill="none" stroke-width="1.6"><circle cx="24" cy="24" r="22"/><path d="M5 26L24 10 43 26M11 34V24L24 14 37 24V34M19 34V24H29V34M8 34H40M14 38H34"/></svg><div>Bella Dream<small>V I L L A</small></div></div><p>Enter password to open the dashboard.</p><label>Password<input id="pass" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Enter password" required autofocus></label><p id="lock-err" class="lock-err" aria-live="polite"></p><button class="primary" type="submit">Unlock</button></form></div>
-<aside><div class="brand"><svg width="47" height="47" viewBox="0 0 48 48" stroke="#edcc91" fill="none" stroke-width="1.6"><circle cx="24" cy="24" r="22"/><path d="M5 26L24 10 43 26M11 34V24L24 14 37 24V34M19 34V24H29V34M8 34H40M14 38H34"/></svg><div>Bella Dream<small>V I L L A</small></div></div><nav></nav><footer>Private villa · 6 BHK<br>One whole-villa rental<br><button type="button" class="lock-btn" onclick="lockApp()">Lock dashboard</button></footer></aside>
-<main><header><div><small id="eyebrow">BELLA DREAM VILLA</small><h1></h1></div><button class="primary" onclick="add()">＋ Add booking</button></header><div id="filters"></div><div id="view"></div></main>
-<dialog><button class="close" onclick="this.parentNode.close()" aria-label="Close">×</button><section id="content"></section></dialog>
-<script src="inventory.js"></script><script src="app.js"></script></body></html>
+    <div id="lock">
+        <form id="unlock" class="lock-card">
+            <div class="lock-brand"><svg width="47" height="47" viewBox="0 0 48 48" stroke="#edcc91" fill="none"
+                    stroke-width="1.6">
+                    <circle cx="24" cy="24" r="22" />
+                    <path d="M5 26L24 10 43 26M11 34V24L24 14 37 24V34M19 34V24H29V34M8 34H40M14 38H34" />
+                </svg>
+                <div>Bella Dream<small>V I L L A</small></div>
+            </div>
+            <p>Enter password to open the dashboard.</p><label>Password<input id="pass" type="password"
+                    inputmode="numeric" autocomplete="current-password" placeholder="Enter password" required
+                    autofocus></label>
+            <p id="lock-err" class="lock-err" aria-live="polite"></p><button class="primary"
+                type="submit">Unlock</button>
+        </form>
+    </div>
+    <aside>
+        <div class="brand"><svg width="47" height="47" viewBox="0 0 48 48" stroke="#edcc91" fill="none"
+                stroke-width="1.6">
+                <circle cx="24" cy="24" r="22" />
+                <path d="M5 26L24 10 43 26M11 34V24L24 14 37 24V34M19 34V24H29V34M8 34H40M14 38H34" />
+            </svg>
+            <div>Bella Dream<small>V I L L A</small></div>
+        </div>
+        <nav></nav>
+        <footer>Private villa · 6 BHK<br>One whole-villa rental<br><button type="button" class="lock-btn"
+                onclick="lockApp()">Lock dashboard</button></footer>
+    </aside>
+    <main>
+        <header>
+            <div><small id="eyebrow">BELLA DREAM VILLA</small>
+                <h1></h1>
+            </div><button class="primary" onclick="add()">＋ Add booking</button>
+        </header>
+        <div id="filters"></div>
+        <div id="view"></div>
+    </main>
+    <dialog><button class="close" onclick="this.parentNode.close()" aria-label="Close">×</button>
+        <section id="content"></section>
+    </dialog>
+    <script src="inventory.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>
