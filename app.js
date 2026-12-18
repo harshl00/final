@@ -1,12 +1,12 @@
 const $=s=>document.querySelector(s),view=$('#view'),modal=$('dialog'),esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),
 money=x=>x==null?'—':'₹'+x.toLocaleString('en-IN',{maximumFractionDigits:2}),pct=x=>x==null?'—':(100*x).toFixed(1)+'%',ratio=(a,b)=>b?a/b:null,
 months='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' '),pad=n=>String(n).padStart(2,'0'),iso=d=>d.toISOString().slice(0,10),today=iso(new Date(Date.now()+19800000)),shift=(d,n)=>iso(new Date(+new Date(d)+n*86400000)),days=(a,b)=>(Date.parse(b)-Date.parse(a))/86400000,fmt=d=>d.slice(8)+' '+months[+d.slice(5,7)-1]+' '+d.slice(0,4),
-key='bella-dream-v1',green='#12695b',gold='#d39951',purple='#8870b1',pages=['Overview','Calendar','Bookings','Revenue','Insights','Compare','Quality'],
+key='bella-dream-v1',editsKey='bella-dream-edits-v1',green='#12695b',gold='#d39951',purple='#8870b1',pages=['Overview','Calendar','Bookings','Revenue','Insights','Compare','Quality'],
 icons=['M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z','M3 5h18v16H3zM7 3v5M17 3v5M3 11h18','M5 3h14v18H5zM9 8h6M9 12h6M9 16h4','M6 4h13M6 9h13M7 4c11 0 11 10 0 10l8 7','M3 20V9m6 11V4m6 16v-7m6 7V7','M3 7h18l-4-4M21 17H3l4 4','M12 2l9 4v6q0 6-9 10Q3 18 3 12V6zM8 12l3 3 5-6']
-let local=JSON.parse(localStorage.getItem(key)||'[]'),all,years,page=0,year='',month='',source='',cal=today.slice(0,7),annual=false,q='',sort='Newest',statusFilter='',rows,from='',to='',metric='Revenue',minRent='',maxRent=''
+let local=JSON.parse(localStorage.getItem(key)||'[]'),edits=JSON.parse(localStorage.getItem(editsKey)||'{}'),all,years,page=0,year='',month='',source='',cal=today.slice(0,7),annual=false,q='',sort='Newest',statusFilter='',rows,from='',to='',metric='Revenue',minRent='',maxRent=''
 function resetFilters(){year=month=source=from=to='';render()}
 function prepare(){
- all=[...inventory,...local].map(d=>{
+ all=[...inventory.map(d=>edits[d.id]?{...d,...edits[d.id],edited:true}:d),...local].map(d=>{
  let n=days(d.start,d.end),sv=d.source==='StayVista',rate=d.rate??(sv?30:d.start>='2026-12-01'?10:0),fee=d.rent==null?null:d.rent*rate/100
  return {...d,n,rate,sv,fee,net:d.rent==null?null:d.rent-fee,status:d.end<=today?'Completed':d.start>today?'Upcoming':'In house',dates:Array.from({length:n},(_,i)=>shift(d.start,i))}
  }).sort((a,b)=>b.start.localeCompare(a.start))
@@ -61,7 +61,7 @@ function table(a){
 }
 function detail(id){
  let d=all.find(x=>x.id===id)
- show('<h2>'+esc(d.name)+'</h2>'+tag(d)+' · '+d.status+item('Check-in',fmt(d.start))+item('Checkout',fmt(d.end))+item('Nights',d.n)+item('Guests',esc(d.guests)||'—')+item('Contact',esc(d.phone)||'—')+item('Booking ID',esc(d.ref)||'BD-'+d.id)+item('Rent',money(d.rent))+item('Nightly rate',money(d.rent==null?null:d.rent/d.n))+item('Advance entry',esc(d.advance??'—'))+item('Rent less numeric advance',money(typeof d.advance==='number'&&d.rent!=null?d.rent-d.advance:null))+item((d.sv?'StayVista':'Harshul')+' · '+d.rate+'%',money(d.fee))+item('Owner',money(d.net))+'<p>'+esc(d.row)+' '+esc(d.monthly)+'</p>'+d.notes.map(n=>'<p class="warn">'+esc(n)+'</p>').join('')+(d.local?`<button onclick="add(${id})">Edit</button> <button onclick="removeLocal(${id})">Remove</button>`:''))
+ show('<h2>'+esc(d.name)+'</h2>'+tag(d)+' · '+d.status+(d.edited?' · Edited':'')+item('Check-in',fmt(d.start))+item('Checkout',fmt(d.end))+item('Nights',d.n)+item('Guests',esc(d.guests)||'—')+item('Contact',esc(d.phone)||'—')+item('Booking ID',esc(d.ref)||'BD-'+d.id)+item('Rent',money(d.rent))+item('Nightly rate',money(d.rent==null?null:d.rent/d.n))+item('Advance entry',typeof d.advance==='number'?money(d.advance):esc(d.advance??'—'))+item('Rent less numeric advance',money(typeof d.advance==='number'&&d.rent!=null?d.rent-d.advance:null))+item((d.sv?'StayVista':'Harshul')+' · '+d.rate+'%',money(d.fee))+item('Owner',money(d.net))+'<p>'+esc(d.row)+' '+esc(d.monthly)+'</p>'+d.notes.map(n=>'<p class="warn">'+esc(n)+'</p>').join('')+`<div class="tools"><button class="primary" onclick="add(${id})">Edit booking</button>${d.local?`<button onclick="removeLocal(${id})">Remove</button>`:''}${d.edited?`<button onclick="resetEdit(${id})">Reset to original</button>`:''}</div>`)
 }
 function calendar(){
  let y=cal.slice(0,4),m=cal.slice(5),a=cal+'-01',b=next(cal),list=all.filter(d=>d.start<b&&d.end>a),busy=x=>list.filter(d=>d.start<=x&&d.end>x)
@@ -79,10 +79,11 @@ function calendar(){
 function conflict(){show('<h2>Overlapping records</h2>'+table(all.filter(d=>d.notes.some(x=>x.startsWith('Overlapping')))))}
 function move(n){cal=iso(new Date(Date.UTC(+cal.slice(0,4),+cal.slice(5)-1+n*(annual?12:1),1))).slice(0,7);render()}
 function bookings(){
- return '<article><div class="tools"><input placeholder="Guest, ID or phone" value="'+esc(q)+'" oninput="q=this.value;list()">'+select(['Newest','Oldest','Highest rent','Most nights','Most guests'],sort,'sort=this.value;list()','Order')+select(['All stays','Upcoming','Completed','In house','Local'],statusFilter||'All stays',"statusFilter=this.selectedIndex?this.value:'';list()", 'Status')+'<input type="number" style="width:114px" placeholder="Min rent" value="'+minRent+'" oninput="minRent=this.value;list()"><input type="number" style="width:114px" placeholder="Max rent" value="'+maxRent+'" oninput="maxRent=this.value;list()"><button onclick="csv()">Export CSV</button></div><div id="results"></div></article>'+panel('Local bookings','<p>New entries stay in this browser. Back them up before clearing site data. Restore a backup on another device to copy them there.</p><button onclick="backup()">Back up '+local.length+' entries</button><label>Restore JSON backup<input type="file" accept=".json" onchange="restore(this.files[0])"></label>')
+ let editCount=Object.keys(edits).length
+ return '<article><div class="tools"><input placeholder="Guest, ID or phone" value="'+esc(q)+'" oninput="q=this.value;list()">'+select(['Newest','Oldest','Highest rent','Most nights','Most guests'],sort,'sort=this.value;list()','Order')+select(['All stays','Upcoming','Completed','In house','Local','Edited'],statusFilter||'All stays',"statusFilter=this.selectedIndex?this.value:'';list()", 'Status')+'<input type="number" style="width:114px" placeholder="Min rent" value="'+minRent+'" oninput="minRent=this.value;list()"><input type="number" style="width:114px" placeholder="Max rent" value="'+maxRent+'" oninput="maxRent=this.value;list()"><button onclick="csv()">Export CSV</button></div><div id="results"></div></article>'+panel('Local bookings & edits','<p>New entries and booking edits stay in this browser. Back them up before clearing site data. Restore a backup on another device to copy them there.</p><button onclick="backup()">Back up '+local.length+' new'+(editCount?' · '+editCount+' edited':'')+'</button><label>Restore JSON backup<input type="file" accept=".json" onchange="restore(this.files[0])"></label>')
 }
 function list(){
- rows=stats(...limits()).list.filter(d=>[d.name,d.ref,d.phone,'BD-'+d.id].join(' ').toLowerCase().includes(q.toLowerCase())&&(!statusFilter||d.status===statusFilter||statusFilter==='Local'&&d.local)&&(!minRent||d.rent!=null&&d.rent>=+minRent)&&(!maxRent||d.rent!=null&&d.rent<=+maxRent))
+ rows=stats(...limits()).list.filter(d=>[d.name,d.ref,d.phone,'BD-'+d.id].join(' ').toLowerCase().includes(q.toLowerCase())&&(!statusFilter||d.status===statusFilter||statusFilter==='Local'&&d.local||statusFilter==='Edited'&&d.edited)&&(!minRent||d.rent!=null&&d.rent>=+minRent)&&(!maxRent||d.rent!=null&&d.rent<=+maxRent))
  if(sort==='Oldest')rows.reverse()
  if(sort==='Highest rent')rows.sort((a,b)=>b.rent-a.rent)
  if(sort==='Most nights')rows.sort((a,b)=>b.n-a.n)
@@ -96,46 +97,76 @@ function csv(){
  let keys=['name','ref','phone','source','start','end','guests','n','rent','advance','rate','fee','net','row']
  download('bella-bookings.csv','\ufeff'+[keys,...rows.map(d=>keys.map(k=>d[k]))].map(r=>r.map(x=>'"'+String(x??'').replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n'))
 }
-function backup(){download('bella-local.json',JSON.stringify(local,null,2))}
-function validate(d,records){
+function backup(){download('bella-local.json',JSON.stringify(Object.keys(edits).length?{local,edits}:local,null,2))}
+function validate(d,records,allowOverlap=false){
  if(typeof d.name!=='string'||!d.name.trim()||![d.start,d.end].every(x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x)&&iso(new Date(x))===x)||d.start<'2024-03-01'||d.end<=d.start||days(d.start,d.end)>3660)throw Error('Check guest name and stay dates.')
- if(records.some(x=>x.start<d.end&&x.end>d.start))throw Error('This stay overlaps another booking.')
- if(![0,10].includes(d.rate)||![d.advance,d.rent].every(x=>x===null||Number.isFinite(x)&&x>=0)||d.rent!=null&&d.advance>d.rent||d.guests&&!/^[1-9]\d*$/.test(d.guests))throw Error('Check guest count, rent and advance.')
+ if(!allowOverlap&&records.some(x=>x.start<d.end&&x.end>d.start))throw Error('This stay overlaps another booking.')
+ if(!['Direct','StayVista'].includes(d.source)||!Number.isFinite(d.rate)||d.rate<0||d.rate>100)throw Error('Check booking source and commission %.')
+ if(![d.rent].every(x=>x===null||Number.isFinite(x)&&x>=0))throw Error('Check total rent.')
+ if(!(d.advance===null||typeof d.advance==='string'||Number.isFinite(d.advance)&&d.advance>=0))throw Error('Check advance amount.')
+ if(typeof d.advance==='number'&&d.rent!=null&&d.advance>d.rent)throw Error('Advance cannot exceed total rent.')
 }
 function save(data){
  localStorage.setItem(key,JSON.stringify(data));local=data;prepare();modal.close();render()
 }
+function saveEdits(data){
+ localStorage.setItem(editsKey,JSON.stringify(data));edits=data;prepare();modal.close();render()
+}
 async function restore(file){
  if(!file)return
  try{
- let copy=[...local],data=JSON.parse(await file.text())
- if(!Array.isArray(data))throw Error('Use a Bella Dream backup.')
+ let copy=[...local],editsCopy={...edits},raw=JSON.parse(await file.text())
+ let data=Array.isArray(raw)?raw:raw&&typeof raw==='object'&&Array.isArray(raw.local)?raw.local:null
+ if(!data)throw Error('Use a Bella Dream backup.')
  for(let d of data){
- if(typeof d.start!=='string'||typeof d.end!=='string'||!Number.isSafeInteger(d.id)||d.id<1000||d.local!==true||d.source!=='Direct'||!Array.isArray(d.notes))throw Error('Invalid entry.')
+ if(typeof d.start!=='string'||typeof d.end!=='string'||!Number.isSafeInteger(d.id)||d.id<1000||d.local!==true||!['Direct','StayVista'].includes(d.source)||!Array.isArray(d.notes))throw Error('Invalid entry.')
  let existing=copy.find(x=>x.id===d.id)
  if(existing&&JSON.stringify(existing)===JSON.stringify(d))continue
  if(existing)throw Error('A local entry with that ID differs.')
- validate(d,[...inventory,...copy]);copy.push(d)
+ validate({...d,rate:d.rate??(d.source==='StayVista'?30:d.start>='2026-12-01'?10:0)},[...inventory,...copy]);copy.push(d)
  }
- save(copy);alert('Backup restored.')
+ if(!Array.isArray(raw)&&raw.edits&&typeof raw.edits==='object'){
+  for(let [k,ed] of Object.entries(raw.edits)){
+   let orig=inventory.find(x=>String(x.id)===k)
+   if(!orig)throw Error('Invalid edited booking ID.')
+   validate(ed,[],true)
+   editsCopy[k]=ed
+  }
+ }
+ localStorage.setItem(key,JSON.stringify(copy));local=copy
+ localStorage.setItem(editsKey,JSON.stringify(editsCopy));edits=editsCopy
+ prepare();modal.close();render();alert('Backup restored.')
  }catch(e){alert(e.message)}
 }
 function removeLocal(id){if(confirm('Remove this local booking?'))save(local.filter(d=>d.id!==id))}
+function resetEdit(id){if(confirm('Reset this booking to original workbook values?')){let next={...edits};delete next[id];saveEdits(next)}}
 function add(id,start=today){
- let d=local.find(x=>x.id===id)||{start,end:shift(start,1),rate:start>='2026-12-01'?10:0}
+ let orig=id!=null?all.find(x=>x.id===id):null
+ let d=orig||{start,end:shift(start,1),source:'Direct',rate:start>='2026-12-01'?10:0}
  let field=(k,label,type='text',attrs='')=>`<label>${label}<input name="${k}" type="${type}" ${attrs} value="${esc(d[k])}"></label>`
- show('<h2>'+(id?'Edit':'Add')+' direct booking</h2><p>Saved on this browser only. Backups are in Bookings.</p><form id="entry">'+field('name','Guest name','text','required')+'<div class="pair">'+field('start','Check-in','date','required min="2024-03-01"')+field('end','Checkout','date','required')+field('phone','Phone','tel')+field('guests','Guests','number','min="1"')+field('rent','Total rent (₹)','number','min="0" step=".01"')+field('advance','Advance (₹)','number','min="0" step=".01"')+'</div><label>Harshul share<select name="rate"><option value="10">10%</option><option value="0" '+(d.rate?'':'selected')+'>0%</option></select></label><p id="error"></p><button class="primary">Save booking</button></form>')
+ show('<h2>'+(orig?'Edit':'Add')+' booking</h2><p>Saved on this browser only. Backups are in Bookings.</p><form id="entry">'+field('name','Guest name','text','required')+'<div class="pair"><label>Source<select name="source"><option value="Direct" '+(d.source==='StayVista'?'':'selected')+'>Direct</option><option value="StayVista" '+(d.source==='StayVista'?'selected':'')+'>StayVista</option></select></label>'+field('rate','Commission (%)','number','min="0" max="100" step=".1" required')+field('start','Check-in','date','required min="2024-03-01"')+field('end','Checkout','date','required')+field('phone','Phone','tel')+field('guests','Guests','text')+field('ref','Booking ID','text')+field('rent','Total rent (₹)','number','min="0" step=".01"')+field('advance','Advance (₹ or note)','text','inputmode="decimal" placeholder="e.g. 5000 or 5000 online"')+'</div><p id="error"></p><button class="primary">Save booking</button></form>')
  let f=$('#entry')
- f.elements.start.onchange=e=>{let x=e.target.value;if(!x)return;f.elements.rate.value=x>='2026-12-01'?10:0;if(f.elements.end.value<=x)f.elements.end.value=shift(x,1)}
+ f.elements.source.onchange=()=>{f.elements.rate.value=f.elements.source.value==='StayVista'?30:f.elements.start.value>='2026-12-01'?10:0}
+ f.elements.start.onchange=e=>{let x=e.target.value;if(!x)return;if(!orig&&f.elements.source.value==='Direct')f.elements.rate.value=x>='2026-12-01'?10:0;if(f.elements.end.value<=x)f.elements.end.value=shift(x,1)}
  f.onsubmit=e=>{
  e.preventDefault()
  try{
  let x=Object.fromEntries(new FormData(f))
- for(let k of ['rent','advance','rate'])x[k]=x[k]===''?null:+x[k]
- validate(x,all.filter(z=>z.id!==id))
- Object.assign(x,{id:id||Date.now(),source:'Direct',row:'Local booking',notes:[],local:true,ref:''})
- cal=x.start.slice(0,7);annual=false;year=month=source=q=from=to=statusFilter=minRent=maxRent=''
- save([...local.filter(z=>z.id!==id),x]);go(1)
+ for(let k of ['name','phone','guests','ref'])x[k]=x[k].trim()
+ x.rent=x.rent===''?null:+x.rent
+ x.rate=x.rate===''?0:+x.rate
+ let adv=x.advance.trim()
+ x.advance=adv===''?null:/^-?\d+(\.\d+)?$/.test(adv)?+adv:adv
+ let datesChanged=!orig||x.start!==orig.start||x.end!==orig.end
+ validate(x,all.filter(z=>z.id!==id),!datesChanged)
+ if(orig&&!orig.local){
+  saveEdits({...edits,[id]:{name:x.name,source:x.source,start:x.start,end:x.end,phone:x.phone,guests:x.guests,ref:x.ref,rent:x.rent,advance:x.advance,rate:x.rate}})
+ }else{
+  Object.assign(x,{id:id||Date.now(),row:'Local booking',notes:[],local:true})
+  if(!orig){cal=x.start.slice(0,7);annual=false;year=month=source=q=from=to=statusFilter=minRent=maxRent=''}
+  save([...local.filter(z=>z.id!==id),x])
+  if(!orig)go(1)
+ }
  }catch(e){$('#error').textContent=e.message}
  }
 }
@@ -171,7 +202,7 @@ function compare(){
 }
 function quality(){
  let issues=all.filter(d=>d.notes.length||d.rent==null),missing=all.filter(d=>!guestCount(d))
- return panel('Workbook reconciliation','<p>Both masters matched monthly dates. Figures are provisional where source values disagree.</p>'+item('Master rows including December',196)+item('Duplicate on 27 May 2026 excluded','−1')+item('Direct monthly-only stays added','+7')+item('Distinct workbook bookings',inventory.length)+item('Local additions',local.length)+'<p class="warn">The sept sheet repeats the 1 August 2026 stay. No confirmed September inventory. The 28 September 2024 overlap counts both rents but just one occupied night.</p><p>Master amounts take priority. Direct bookings carry no StayVista fee. December 2026 direct bookings use 10% for Harshul. Six February and March 2026 OB records have conflicting commission cells. Check the original rows before settling accounts.</p>')+panel('Review records · '+issues.length,'<p>Open a booking to see its source rows and notes.</p>'+table(issues))+panel('Unclear or missing group counts · '+missing.length,table(missing))
+ return panel('Workbook reconciliation','<p>Both masters matched monthly dates. Figures are provisional where source values disagree.</p>'+item('Master rows including December',196)+item('Duplicate on 27 May 2026 excluded','−1')+item('Direct monthly-only stays added','+7')+item('Distinct workbook bookings',inventory.length)+item('Local additions',local.length)+item('Edited workbook bookings',Object.keys(edits).length)+'<p class="warn">The sept sheet repeats the 1 August 2026 stay. No confirmed September inventory. The 28 September 2024 overlap counts both rents but just one occupied night.</p><p>Master amounts take priority. Direct bookings carry no StayVista fee. December 2026 direct bookings use 10% for Harshul. Six February and March 2026 OB records have conflicting commission cells. Check the original rows before settling accounts.</p>')+panel('Review records · '+issues.length,'<p>Open a booking to see its source rows and notes.</p>'+table(issues))+panel('Unclear or missing group counts · '+missing.length,table(missing))
 }
 const authKey='bella-dream-auth',passCode='12345'
 function openApp(){document.body.classList.remove('locked');prepare();render()}
